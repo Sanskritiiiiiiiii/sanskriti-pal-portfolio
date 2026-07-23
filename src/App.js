@@ -479,10 +479,15 @@ function OutlineFooter() {
   );
 }
 
-function Sidebar({ activeId, activityId, onOpen, openTabs, filter, setFilter }) {
+function Sidebar({ activeId, activityId, onOpen, openTabs, filter, setFilter, mobileOpen }) {
   const showOutline = activityId === "explorer";
   return (
-    <div className="w-64 shrink-0 border-r border-[#181a1f] bg-[#21252b] flex flex-col min-h-0" data-testid={`sidebar-${activityId}`}>
+    <div
+      className={`fixed left-12 top-8 bottom-6 z-40 w-[82vw] max-w-[280px] transition-transform duration-200 ease-out ${
+        mobileOpen ? "translate-x-0 pointer-events-auto" : "-translate-x-full pointer-events-none"
+      } sm:static sm:top-auto sm:bottom-auto sm:z-auto sm:w-64 sm:max-w-none sm:translate-x-0 sm:pointer-events-auto sm:transition-none sm:shrink-0 border-r border-[#181a1f] bg-[#21252b] flex flex-col min-h-0`}
+      data-testid={`sidebar-${activityId}`}
+    >
       {activityId === "explorer" && (
         <>
           <PanelHeader label="Explorer" />
@@ -596,7 +601,7 @@ function StatusBar({ minimized, onOpenAchievements }) {
         </button>
         {minimized && <span className="text-[#e5c07b] shrink-0">· window minimized</span>}
       </div>
-      <div className="flex items-center gap-4 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-4 shrink-0 overflow-x-auto no-scrollbar">
         <a
           href={PROFILE.github}
           target="_blank"
@@ -633,8 +638,8 @@ function StatusBar({ minimized, onOpenAchievements }) {
         >
           Email
         </a>
-        <span className="text-[#5c6370]">UTF-8</span>
-        <span className="text-[#5c6370]">Ln 1, Col 1</span>
+        <span className="hidden sm:inline text-[#5c6370]">UTF-8</span>
+        <span className="hidden sm:inline text-[#5c6370]">Ln 1, Col 1</span>
       </div>
     </div>
   );
@@ -737,9 +742,9 @@ function TopMenuBar({ onClose, onCycleTerminal, terminalSize, onMenuAction }) {
   return (
     <div
       ref={containerRef}
-      className="h-8 shrink-0 bg-[#21252b] border-b border-[#181a1f] flex items-center px-3 gap-1 select-none relative z-50"
+      className="h-auto sm:h-8 shrink-0 bg-[#21252b] border-b border-[#181a1f] flex flex-wrap sm:flex-nowrap items-center px-3 py-1 sm:py-0 gap-1 select-none relative z-50"
     >
-      <div className="flex items-center gap-1.5 mr-4">
+      <div className="flex items-center gap-1.5 mr-4 shrink-0">
         <button
           data-testid="window-close"
           title="Minimize to status bar"
@@ -767,7 +772,7 @@ function TopMenuBar({ onClose, onCycleTerminal, terminalSize, onMenuAction }) {
       {items.map((label) => {
         const active = openMenu === label;
         return (
-          <div key={label} className="relative">
+          <div key={label} className="relative shrink-0">
             <button
               data-testid={`menu-${label.toLowerCase()}`}
               onClick={() => setOpenMenu((prev) => (prev === label ? null : label))}
@@ -790,7 +795,7 @@ function TopMenuBar({ onClose, onCycleTerminal, terminalSize, onMenuAction }) {
       })}
 
       <div className="flex-1" />
-      <div className="font-mono text-[11px] text-[#5c6370] flex items-center gap-2">
+      <div className="hidden sm:flex font-mono text-[11px] text-[#5c6370] items-center gap-2">
         <span>term: <span className="text-[#61afef]">{terminalSize}</span></span>
         <span>·</span>
         <span>portfolio — <span className="text-[#abb2bf]">{PROFILE.name}</span></span>
@@ -873,10 +878,28 @@ function App() {
   const [terminalCollapsed, setTerminalCollapsed] = useState(false);
   const [terminalSize, setTerminalSize] = useState("normal"); // normal | large | max
   const [minimized, setMinimized] = useState(false);
+  // Mobile-only: controls whether the Sidebar overlay is shown below the `sm`
+  // breakpoint. Has no effect at `sm` and above, where Sidebar is always docked.
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // Reuses the existing activity-bar click behavior (switching activityId) to
+  // also drive the mobile overlay: tapping the already-active icon toggles it
+  // closed, mirroring how VS Code's own sidebar-toggle works.
+  const openActivity = (id) => {
+    if (activityId === id) {
+      setMobileSidebarOpen((v) => !v);
+    } else {
+      setActivityId(id);
+      setMobileSidebarOpen(true);
+    }
+  };
 
   const openFile = (id) => {
     setOpenTabs((prev) => (prev.includes(id) ? prev : [...prev, id]));
     setActiveId(id);
+    // On mobile, opening a file should dismiss the sidebar overlay so the
+    // content is visible without an extra tap. No effect at `sm` and above.
+    setMobileSidebarOpen(false);
     // Return to explorer for context
     if (activityId === "search") {
       // keep search focused — user is filtering
@@ -977,9 +1000,16 @@ function App() {
       <div className="flex flex-1 overflow-hidden min-h-0">
         <ActivityBar
           active={activityId}
-          onSelect={setActivityId}
-          onOpenSettings={() => setActivityId("settings")}
+          onSelect={openActivity}
+          onOpenSettings={() => openActivity("settings")}
         />
+        {mobileSidebarOpen && (
+          <div
+            className="fixed left-12 top-8 bottom-6 right-0 z-30 bg-black/50 sm:hidden"
+            onClick={() => setMobileSidebarOpen(false)}
+            data-testid="sidebar-backdrop"
+          />
+        )}
         <Sidebar
           activeId={activeId}
           activityId={activityId}
@@ -987,6 +1017,7 @@ function App() {
           openTabs={openTabs}
           filter={searchFilter}
           setFilter={setSearchFilter}
+          mobileOpen={mobileSidebarOpen}
         />
         <div className="flex-1 flex flex-col min-w-0">
           <EditorTabs

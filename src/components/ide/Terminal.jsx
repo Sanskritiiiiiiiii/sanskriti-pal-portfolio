@@ -276,8 +276,8 @@ export default function Terminal({ collapsed, onToggle, onOpenTab, size = "norma
   };
 
   const heights = {
-    normal: 260,
-    large: 460,
+    normal: "min(260px, 42vh)",
+    large: "min(460px, 60vh)",
     max: "70vh",
   };
   const containerHeight = collapsed ? 32 : heights[size] || 260;

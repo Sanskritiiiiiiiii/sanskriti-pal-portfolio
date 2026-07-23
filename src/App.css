@@ -138,11 +138,13 @@ body {
 }
 
 /* -------------------- MOBILE RESPONSIVENESS -------------------- */
-@media (max-width: 767px) {
-  /* Hide the desktop terminal top-bar's secondary tabs on very small screens */
-  .ide-terminal-tablist { flex-wrap: wrap; }
-  /* Give the workspace a bit more breathing room on mobile */
-  .ide-root-viewport { min-height: 320px; }
+/* Hides the scrollbar on elements that use horizontal-scroll as a mobile
+   overflow fallback (e.g. the status bar's link row), without affecting
+   scroll behavior or desktop appearance. */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 
